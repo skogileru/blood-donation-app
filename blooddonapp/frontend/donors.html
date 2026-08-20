@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>All Donors</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #fde8e8;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: white;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(255, 0, 0, 0.1);
+        }
+        h1 { color: crimson; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background-color: crimson; color: white; padding: 10px; }
+        td { padding: 10px; border: 1px solid #ccc; text-align: center; }
+        tr:nth-child(even) { background-color: #fde8e8; }
+        .nav-links { text-align: center; margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+        .nav-links a {
+            color: white;
+            background-color: crimson;
+            padding: 8px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .nav-links a:hover { background-color: darkred; }
+    </style>
+</head>
+<body>
+
+<script>
+    const role = localStorage.getItem('role');
+    if (role !== 'admin') {
+        window.location.href = 'landing.html';
+    }
+</script>
+
+    <div class="container">
+        <h1>All Donors</h1>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Blood Group</th>
+                    <th>Phone</th>
+                    <th>City</th>
+                </tr>
+            </thead>
+            <tbody id="donorBody"></tbody>
+        </table>
+
+        <div class="nav-links">
+            <a href="landing.html">Home</a>
+            <a href="index.html">Register Donor</a>
+            <a href="requests.html">Blood Requests</a>
+            <a href="inventory.html">Blood Inventory</a>
+            <a href="donations.html">Donations Log</a>
+            <a href="authenticate.html">Authenticate</a>
+        </div>
+    </div>
+
+    <script src="donors.js"></script>
+</body>
+</html>

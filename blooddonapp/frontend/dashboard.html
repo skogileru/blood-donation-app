@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #e8f5e9;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: white;
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(46, 125, 50, 0.15);
+        }
+        h1 { color: #2e7d32; text-align: center; margin-bottom: 5px; }
+        p.subtitle { text-align: center; color: #555; margin-bottom: 30px; }
+
+        .cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        .card {
+            flex: 1;
+            min-width: 200px;
+            background: #f1f8f3;
+            border: 2px solid #66bb6a;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+        .card h2 { font-size: 36px; color: #2e7d32; margin: 0; }
+        .card p { color: #444; margin: 8px 0 0; font-weight: bold; }
+
+        .alert-card {
+            background: #fff8e1;
+            border: 2px solid #f57c00;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+        .alert-card h3 { color: #e65100; margin-top: 0; text-align: center; }
+        .alert-card ul { margin: 10px 0; padding-left: 20px; }
+        .alert-card li { color: #444; margin: 5px 0; }
+        .no-alerts { text-align: center; color: #2e7d32; font-weight: bold; }
+
+        .nav-links {
+            text-align: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+        .nav-links a {
+            background-color: #2e7d32;
+            color: white;
+            text-decoration: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .nav-links a:hover { background-color: #1b5e20; }
+    </style>
+</head>
+<body>
+
+<script>
+    const role = localStorage.getItem('role');
+    if (role !== 'admin') {
+        window.location.href = 'landing.html';
+    }
+</script>
+
+    <div class="container">
+        <h1>📊 Admin Dashboard</h1>
+        <p class="subtitle">Overview of the Blood Donation Management System</p>
+
+        <div class="cards">
+            <div class="card">
+                <h2 id="donorCount">0</h2>
+                <p>Registered Donors</p>
+            </div>
+            <div class="card">
+                <h2 id="donationCount">0</h2>
+                <p>Verified Donations</p>
+            </div>
+            <div class="card">
+                <h2 id="pendingCount">0</h2>
+                <p>Pending Requests</p>
+            </div>
+            <div class="card">
+                <h2 id="totalUnits">0</h2>
+                <p>Total Blood Units</p>
+            </div>
+        </div>
+
+        <div class="alert-card">
+            <h3>⚠️ Low Stock Alerts</h3>
+            <div id="alertList"></div>
+        </div>
+
+        <div class="nav-links">
+            <a href="index.html">Registered Donors</a>
+            <a href="donations.html">Verified Donations</a>
+            <a href="requests.html">Blood Requests</a>
+            <a href="inventory.html">Blood Inventory</a>
+            <a href="authenticate.html">Authenticate</a>
+            <a href="landing.html">Logout</a>
+        </div>
+    </div>
+
+    <script>
+        async function loadDashboard() {
+            try {
+                const donorsRes = await fetch('http://127.0.0.1:5000/getDonors');
+                const donors = await donorsRes.json();
+                document.getElementById('donorCount').innerText = donors.length;
+
+                const donationsRes = await fetch('http://127.0.0.1:5000/getAuthDonations');
+                const donations = await donationsRes.json();
+                document.getElementById('donationCount').innerText = donations.length;
+
+                const requestsRes = await fetch('http://127.0.0.1:5000/getRequests');
+                const requests = await requestsRes.json();
+                const pending = requests.filter(r => (r.status || 'Pending') === 'Pending');
+                document.getElementById('pendingCount').innerText = pending.length;
+
+                const invRes = await fetch('http://127.0.0.1:5000/getInventory');
+                const inventory = await invRes.json();
+
+                let totalUnits = 0;
+                const lowStock = [];
+                inventory.forEach(item => {
+                    totalUnits += item.units_available;
+                    if (item.units_available < 5) {
+                        lowStock.push(item);
+                    }
+                });
+                document.getElementById('totalUnits').innerText = totalUnits;
+
+                const alertList = document.getElementById('alertList');
+                if (lowStock.length === 0) {
+                    alertList.innerHTML = '<p class="no-alerts">✅ All blood groups have sufficient stock</p>';
+                } else {
+                    let html = '<ul>';
+                    lowStock.forEach(item => {
+                        html += `<li><b>${item.blood_group}</b> — only ${item.units_available} unit(s) left</li>`;
+                    });
+                    html += '</ul>';
+                    alertList.innerHTML = html;
+                }
+
+            } catch (error) {
+                console.log('Error loading dashboard:', error);
+            }
+        }
+
+        window.onload = loadDashboard;
+        setInterval(loadDashboard, 3000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                loadDashboard();
+            }
+        });
+    </script>
+</body>
+</html>

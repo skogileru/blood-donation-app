@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Donations Log</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #fde8e8;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: white;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(255, 0, 0, 0.1);
+        }
+        h1 { color: crimson; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background-color: crimson; color: white; padding: 10px; }
+        td { padding: 10px; border: 1px solid #ccc; text-align: center; }
+        tr:nth-child(even) { background-color: #fde8e8; }
+        .nav-links { text-align: center; margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+        .nav-links a {
+            color: white;
+            background-color: crimson;
+            padding: 8px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .nav-links a:hover { background-color: darkred; }
+    </style>
+</head>
+<body>
+
+<script>
+    const role = localStorage.getItem('role');
+    if (role !== 'admin') {
+        window.location.href = 'landing.html';
+    }
+</script>
+
+    <div class="container">
+        <h1>Verified Donations</h1>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Donation ID</th>
+                    <th>Donor Name</th>
+                    <th>Blood Group</th>
+                    <th>Patient Name</th>
+                    <th>City</th>
+                    <th>Date and Time of Donation</th>
+                </tr>
+            </thead>
+            <tbody id="donationBody"></tbody>
+        </table>
+
+        <div class="nav-links">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="index.html">Registered Donors</a>
+            <a href="donations.html">Verified Donations</a>
+            <a href="requests.html">Blood Requests</a>
+            <a href="inventory.html">Blood Inventory</a>
+            <a href="authenticate.html">Authenticate</a>
+            <a href="landing.html">Logout</a>
+        </div>
+    </div>
+
+    <script>
+        async function loadDonations() {
+            const response = await fetch('http://127.0.0.1:5000/getDonations');
+            const donations = await response.json();
+            const tbody = document.getElementById('donationBody');
+            tbody.innerHTML = '';
+            if (donations.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6">No donations yet</td></tr>';
+                return;
+            }
+            donations.forEach(d => {
+                const date = new Date(d.donation_date).toLocaleString();
+                tbody.innerHTML += `<tr>
+                    <td>${d.donation_id}</td>
+                    <td>${d.donor_name || 'N/A'}</td>
+                    <td>${d.blood_group || 'N/A'}</td>
+                    <td>${d.patient_name || 'N/A'}</td>
+                    <td>${d.city || 'N/A'}</td>
+                    <td>${date}</td>
+                </tr>`;
+            });
+        }
+
+        window.onload = loadDonations;
+    </script>
+</body>
+</html>

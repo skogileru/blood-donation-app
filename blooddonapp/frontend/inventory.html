@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Blood Inventory</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #fde8e8;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: white;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(255, 0, 0, 0.1);
+        }
+        h1, h2 { color: crimson; text-align: center; }
+        input, select {
+            width: 100%;
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid crimson;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: crimson;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover { background-color: darkred; }
+        #message { text-align: center; margin-top: 10px; color: crimson; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border: 1px solid #ccc; text-align: center; }
+        th { background-color: crimson; color: white; }
+        .low { color: red; font-weight: bold; }
+        .ok { color: green; font-weight: bold; }
+        .nav-links { text-align: center; margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+        .nav-links a {
+            color: white;
+            background-color: crimson;
+            padding: 8px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .nav-links a:hover { background-color: darkred; }
+    </style>
+</head>
+<body>
+
+<script>
+    const role = localStorage.getItem('role');
+    if (role !== 'admin') {
+        window.location.href = 'landing.html';
+    }
+</script>
+
+    <div class="container">
+        <h1>Blood Inventory</h1>
+
+        <h2>Update Stock</h2>
+        <form id="inventoryForm">
+            <select id="blood_group">
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+            </select>
+            <input type="number" id="units_available" placeholder="Enter units available" min="0" required>
+            <button type="submit">Update Inventory</button>
+        </form>
+
+        <p id="message"></p>
+
+        <h2>Current Stock</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Blood Group</th>
+                    <th>Units Available</th>
+                    <th>Status</th>
+                    <th>Last Updated</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryBody"></tbody>
+        </table>
+
+        <div class="nav-links">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="index.html">Registered Donors</a>
+            <a href="donations.html">Verified Donations</a>
+            <a href="requests.html">Blood Requests</a>
+            <a href="inventory.html">Blood Inventory</a>
+            <a href="authenticate.html">Authenticate</a>
+            <a href="landing.html">Logout</a>
+        </div>
+    </div>
+
+    <script src="inventory.js"></script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Blood Donor Registration</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #fde8e8;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: white;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(255, 0, 0, 0.1);
+        }
+        h1, h2 { color: crimson; text-align: center; }
+        input, select {
+            width: 100%;
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid crimson;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border: 2px solid crimson;
+            background-color: #fde8e8;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: crimson;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover { background-color: darkred; }
+        #message { text-align: center; margin-top: 10px; color: crimson; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background-color: crimson; color: white; padding: 10px; }
+        td { padding: 10px; border: 1px solid #ccc; text-align: center; }
+        tr:nth-child(even) { background-color: #fde8e8; }
+        .nav-links { text-align: center; margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+        .nav-links a {
+            color: white;
+            background-color: crimson;
+            padding: 8px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .nav-links a:hover { background-color: darkred; }
+    </style>
+</head>
+<body>
+
+<!-- ROLE CHECK: allow donor AND admin -->
+<script>
+    const pageRole = localStorage.getItem('role');
+    if (pageRole !== 'donor' && pageRole !== 'admin') {
+        window.location.href = 'landing.html';
+    }
+</script>
+
+    <div class="container">
+
+        <!-- DONOR REGISTRATION FORM (donor only) -->
+        <div id="donorFormSection">
+            <h1>Blood Donor Registration</h1>
+
+            <form id="donorForm">
+                <input type="text" id="name" placeholder="Enter Name" required>
+                <input type="number" id="age" placeholder="Enter Age" required>
+                <select id="blood_group" required>
+                    <option value="" disabled selected>Select Blood Group</option>
+                    <option value="A+">A+</option>
+                    <option value="A-">A-</option>
+                    <option value="B+">B+</option>
+                    <option value="B-">B-</option>
+                    <option value="AB+">AB+</option>
+                    <option value="AB-">AB-</option>
+                    <option value="O+">O+</option>
+                    <option value="O-">O-</option>
+                </select>
+                <input type="text" id="phone" placeholder="Enter Phone Number" required>
+                <input type="email" id="email" placeholder="Enter Email" required>
+                <select id="location_id" required>
+                    <option value="">Select City</option>
+                    <option value="1">Bangalore</option>
+                    <option value="2">Mysore</option>
+                    <option value="3">Mangalore</option>
+                    <option value="4">Hubli</option>
+                    <option value="5">Belgaum</option>
+                    <option value="6">Davanagere</option>
+                    <option value="7">Shivamogga</option>
+                    <option value="8">Tumkur</option>
+                    <option value="9">Bellary</option>
+                    <option value="10">Bijapur</option>
+                    <option value="11">Gulbarga</option>
+                    <option value="12">Udupi</option>
+                </select>
+                <button type="submit">Register Donor</button>
+            </form>
+
+            <p id="message"></p>
+
+            <div class="nav-links">
+                <a href="landing.html">Home</a>
+            </div>
+        </div>
+
+        <!-- REGISTERED DONORS TABLE (admin only) -->
+        <div id="donorTableSection" style="display:none;">
+            <h1>Registered Donors</h1>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Age</th>
+                        <th>Blood Group</th>
+                        <th>Phone</th>
+                        <th>City</th>
+                        <th>Registered On</th>
+                    </tr>
+                </thead>
+                <tbody id="donorBody"></tbody>
+            </table>
+
+            <div class="nav-links">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="index.html">Registered Donors</a>
+                <a href="donations.html">Verified Donations</a>
+                <a href="requests.html">Blood Requests</a>
+                <a href="inventory.html">Blood Inventory</a>
+                <a href="authenticate.html">Authenticate</a>
+                <a href="landing.html">Logout</a>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const role = localStorage.getItem('role');
+
+        if (role === 'admin') {
+            // Hide the form, show the donors table
+            document.getElementById('donorFormSection').style.display = 'none';
+            document.getElementById('donorTableSection').style.display = 'block';
+
+            // Load all registered donors
+            async function loadDonors() {
+                try {
+                    const response = await fetch('http://127.0.0.1:5000/getDonors');
+                    const donors = await response.json();
+                    const tbody = document.getElementById('donorBody');
+                    tbody.innerHTML = '';
+                    if (donors.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6">No registered donors yet</td></tr>';
+                        return;
+                    }
+                    donors.forEach(d => {
+    const regDate = d.registration_date ? new Date(d.registration_date).toLocaleString() : 'N/A';
+    tbody.innerHTML += `<tr>
+        <td>${d.donor_id}</td>
+        <td>${d.name}</td>
+        <td>${d.age}</td>
+        <td>${d.blood_group}</td>
+        <td>${d.phone}</td>
+        <td>${d.city}</td>
+        <td>${regDate}</td>
+    </tr>`;
+});
+                } catch (error) {
+                    console.log('Error loading donors:', error);
+                }
+            }
+            window.onload = loadDonors;
+        }
+    </script>
+
+    <!-- Only load script.js for the donor form (not for admin) -->
+    <script>
+        if (role === 'donor') {
+            const s = document.createElement('script');
+            s.src = 'script.js';
+            document.body.appendChild(s);
+        }
+    </script>
+</body>
+</html>

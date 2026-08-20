@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Authenticate Donations</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #fde8e8;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(255,0,0,0.1);
+        }
+        h1 { text-align: center; color: crimson; }
+        p.subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { background-color: crimson; color: white; padding: 10px; }
+        td { padding: 10px; border: 1px solid #ccc; text-align: center; }
+        tr:nth-child(even) { background-color: #fde8e8; }
+        .auth-btn {
+            background: green;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .auth-btn:hover { background: darkgreen; }
+        .done-tick {
+            color: green;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .nav-links {
+            text-align: center;
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        .nav-links a {
+            color: white;
+            background-color: crimson;
+            padding: 8px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .nav-links a:hover { background-color: darkred; }
+
+        /* Popup */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+        .overlay.active { display: flex; }
+        .popup {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 350px;
+            text-align: center;
+        }
+        .popup h2 { color: crimson; margin-bottom: 15px; }
+        .popup p { color: #666; margin-bottom: 15px; }
+        .popup input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+            font-size: 15px;
+        }
+        .popup button {
+            width: 100%;
+            padding: 10px;
+            background: green;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+            margin-bottom: 10px;
+        }
+        .popup button:hover { background: darkgreen; }
+        .popup .cancel-btn {
+            background: none;
+            color: #666;
+            font-size: 13px;
+            cursor: pointer;
+            border: none;
+            padding: 5px;
+        }
+    </style>
+</head>
+<body>
+    <script>
+        const role = localStorage.getItem('role');
+        if (role !== 'admin' && role !== 'hospital') {
+            window.location.href = 'landing.html';
+        }
+    </script>
+
+    <div class="container">
+        <h1>Authenticate Blood Donations</h1>
+        <p class="subtitle">Select a registered donor and authenticate their donation. Authenticated donations automatically update the inventory.</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Donor ID</th>
+                    <th>Name</th>
+                    <th>Blood Group</th>
+                    <th>Phone</th>
+                    <th>City</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="donorBody"></tbody>
+        </table>
+
+        <div class="nav-links" id="navLinks">
+            <a href="landing.html">Home</a>
+        </div>
+    </div>
+
+    <!-- Authenticate Popup -->
+    <div class="overlay" id="authOverlay">
+        <div class="popup">
+            <h2>Authenticate Donation</h2>
+            <p id="popupInfo"></p>
+            <input type="number" id="units_donated" placeholder="Units Donated" min="1" required>
+            <input type="text" id="hospital_name" placeholder="Hospital / Blood Bank Name" required>
+            <input type="text" id="authenticated_by" placeholder="Authenticated By (Your Name)" required>
+            <button onclick="confirmAuth()">✅ Confirm & Update Inventory</button>
+            <button class="cancel-btn" onclick="closePopup()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        let currentDonor = null;
+
+        // Set navigation buttons based on role
+        if (role === 'admin') {
+            document.getElementById('navLinks').innerHTML = `
+                <a href="dashboard.html">Dashboard</a>
+                <a href="index.html">Registered Donors</a>
+                <a href="donations.html">Verified Donations</a>
+                <a href="requests.html">Blood Requests</a>
+                <a href="inventory.html">Blood Inventory</a>
+                <a href="authenticate.html">Authenticate</a>
+                <a href="landing.html">Logout</a>
+            `;
+        } else {
+            // Hospital login
+            document.getElementById('navLinks').innerHTML = `
+                <a href="landing.html">Logout</a>
+            `;
+        }
+
+        async function loadDonors() {
+    try {
+        // Get all donors
+        const donorsRes = await fetch('http://127.0.0.1:5000/getDonors');
+        const donors = await donorsRes.json();
+
+        // Get all authenticated donations
+        const authRes = await fetch('http://127.0.0.1:5000/getAuthDonations');
+        const authDonations = await authRes.json();
+
+        // Build a set of donor IDs that are already authenticated
+        const authenticatedIds = new Set(authDonations.map(a => a.donor_id));
+
+        const tbody = document.getElementById('donorBody');
+        tbody.innerHTML = '';
+
+        if (donors.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="color:#666;">No registered donors</td></tr>';
+            return;
+        }
+
+        donors.forEach(d => {
+            const action = authenticatedIds.has(d.donor_id)
+                ? '<span class="done-tick">✔ Authenticated</span>'
+                : `<button class="auth-btn" onclick="openAuthPopup(${d.donor_id}, '${d.name}', '${d.blood_group}')">Authenticate</button>`;
+
+            tbody.innerHTML += `<tr id="donorRow${d.donor_id}">
+                <td>${d.donor_id}</td>
+                <td>${d.name}</td>
+                <td>${d.blood_group}</td>
+                <td>${d.phone}</td>
+                <td>${d.city}</td>
+                <td id="action${d.donor_id}">${action}</td>
+            </tr>`;
+        });
+    } catch (error) {
+        console.log('Error loading donors:', error);
+    }
+}
+       
+
+        function openAuthPopup(donor_id, name, blood_group) {
+            currentDonor = { donor_id, name, blood_group };
+            document.getElementById('popupInfo').innerText =
+                `Authenticating donation from ${name} (${blood_group}).`;
+            document.getElementById('units_donated').value = '';
+            document.getElementById('hospital_name').value = '';
+            document.getElementById('authenticated_by').value = '';
+            document.getElementById('authOverlay').classList.add('active');
+        }
+
+        function closePopup() {
+            document.getElementById('authOverlay').classList.remove('active');
+            currentDonor = null;
+        }
+
+        async function confirmAuth() {
+            const units_donated = document.getElementById('units_donated').value;
+            const hospital_name = document.getElementById('hospital_name').value.trim();
+            const authenticated_by = document.getElementById('authenticated_by').value.trim();
+
+            if (!units_donated || units_donated < 1) {
+                alert('Please enter valid units donated.');
+                return;
+            }
+            if (!hospital_name) {
+                alert('Please enter the hospital name.');
+                return;
+            }
+            if (!authenticated_by) {
+                alert('Please enter your name.');
+                return;
+            }
+
+            const donorId = currentDonor.donor_id;
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/authenticateDonation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        donor_id: currentDonor.donor_id,
+                        donor_name: currentDonor.name,
+                        blood_group: currentDonor.blood_group,
+                        units_donated,
+                        hospital_name,
+                        authenticated_by
+                    })
+                });
+                const result = await response.text();
+                alert(result);
+
+                // Replace the button with a green tick for that donor
+                document.getElementById('action' + donorId).innerHTML =
+                    '<span class="done-tick">✔ Authenticated</span>';
+
+                closePopup();
+            } catch (error) {
+                alert('Error connecting to server');
+            }
+        }
+
+        window.onload = loadDonors;
+    </script>
+</body>
+</html>
